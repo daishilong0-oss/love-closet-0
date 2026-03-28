@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <title>专属衣橱 💙</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="衣橱">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23d6e4ff'/%3E%3Ctext y='.9em' font-size='80' x='10'%3E👗%3C/text%3E%3C/svg%3E">
+    <meta name="theme-color" content="#7da5e8">
+    <style>
+        :root {
+            --bg-grad: linear-gradient(135deg, #f2f7ff 0%, #e1effe 100%);
+            --card-bg: #ffffff;
+            --primary: #7da5e8;
+            --primary-light: #d6e4ff;
+            --text-main: #4a5568;
+            --text-sub: #a0aec0;
+            --shadow-color: 0 4px 12px rgba(125, 165, 232, 0.2);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--primary-light); border-radius: 4px; }
+
+        body {
+            font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background: var(--bg-grad); color: var(--text-main);
+            max-width: 600px; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
+        }
+
+        header {
+            position: relative;
+            padding: calc(15px + env(safe-area-inset-top, 0px)) 20px 10px;
+            font-size: 1.3rem; font-weight: 600; text-align: center;
+            color: var(--primary); letter-spacing: 1px;
+            background: rgba(255, 255, 255, 0.5); z-index: 10;
+        }
+
+        .search-container {
+            padding: 5px 15px 10px;
+            background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(8px);
+            z-index: 10;
+        }
+        .search-input {
+            width: 100%; padding: 10px 15px; border-radius: 20px;
+            border: 1px solid var(--primary-light); outline: none;
+            font-size: 0.95rem; background: #fff; color: var(--text-main);
+            box-shadow: 0 2px 8px rgba(125, 165, 232, 0.05); transition: all 0.3s;
+        }
+        .search-input:focus { border-color: var(--primary); box-shadow: 0 2px 8px rgba(125, 165, 232, 0.2); }
+        .search-input::placeholder { color: var(--text-sub); }
+        
+        .season-tabs {
+            display: flex; background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(8px);
+            padding: 0px 15px 10px; gap: 10px; overflow-x: auto; flex-shrink: 0; z-index: 10;
+        }
+        .season-tabs::-webkit-scrollbar { display: none; }
+        .season-tab {
+            padding: 6px 16px; border-radius: 20px; font-size: 0.9rem; color: var(--text-main);
+            background: #ffffff; border: 1px solid var(--primary-light); white-space: nowrap;
+            transition: all 0.3s; cursor: pointer; flex-shrink: 0;
+        }
+        .season-tab.active {
+            background: linear-gradient(to right, var(--primary-light), var(--primary));
+            color: white; border: none; padding: 7px 17px; box-shadow: 0 4px 10px rgba(125, 165, 232, 0.3);
+        }
+
+        .btn-settings { position: absolute; right: 15px; bottom: 10px; background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--primary); transition: transform 0.2s; }
+        .btn-settings:active { transform: scale(0.9); }
+        .pull-refresh-indicator { text-align: center; color: var(--primary); font-size: 0.9rem; height: 0; overflow: hidden; transition: height 0.3s ease; display: flex; justify-content: center; align-items: center; gap: 5px; }
+
+        main { flex: 1; overflow-y: auto; padding: 10px 15px calc(80px + var(--safe-bottom)); scroll-behavior: smooth; overscroll-behavior-y: contain; }
+        .tab-content { transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.3s ease; }
+        .grid-container { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+
+        .card { background: var(--card-bg); border-radius: 16px; box-shadow: var(--shadow-color); overflow: hidden; display: flex; flex-direction: column; position: relative; opacity: 0; transform: translateY(20px); transition: all 0.3s ease; }
+        .card:active { transform: scale(0.98) !important; box-shadow: 0 2px 6px rgba(125, 165, 232, 0.2); }
+        .card.show { opacity: 1; transform: translateY(0); }
+        .card-img { width: 100%; height: 170px; object-fit: cover; border-radius: 12px 12px 0 0; background: #f7faff; cursor: zoom-in; }
+        .card-info { padding: 12px; }
+        .card-title { font-size: 0.95rem; font-weight: 600; margin-bottom: 6px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; transition: color 0.2s; }
+        .card-title:active { color: var(--primary); }
+        .card-title-icon { font-size: 0.8em; opacity: 0.6; margin-left: 2px; }
+        
+        .card-tag { font-size: 0.75rem; background: var(--primary-light); color: #2b6cb0; padding: 2px 8px; border-radius: 12px; display: inline-block; }
+        .btn-delete-dot { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; background: rgba(255,255,255,0.9); border-radius: 50%; color: var(--primary); display: flex; justify-content: center; align-items: center; font-size: 14px; backdrop-filter: blur(4px); border: none; z-index: 5; font-weight: bold; }
+        
+        .multi-img-indicator { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.4); color: #fff; font-size: 0.7rem; padding: 3px 8px; border-radius: 12px; backdrop-filter: blur(4px); z-index: 5; font-weight: bold;}
+
+        .empty-state { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 0; color: var(--text-sub); }
+        .empty-circle { width: 100px; height: 100px; border-radius: 50%; background: linear-gradient(to bottom, #e1effe, #fff); display: flex; justify-content: center; align-items: center; font-size: 3rem; margin-bottom: 15px; }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 600px; margin: 0 auto; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px); display: flex; justify-content: space-around; align-items: center; padding-bottom: var(--safe-bottom); height: calc(60px + var(--safe-bottom)); box-shadow: 0 -4px 15px rgba(125, 165, 232, 0.1); border-radius: 20px 20px 0 0; z-index: 90; transition: transform 0.3s; }
+        .bottom-nav.hidden { transform: translateY(100%); }
+        .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; color: var(--text-sub); font-size: 0.7rem; padding: 5px 0; cursor: pointer; }
+        .nav-icon { font-size: 22px; margin-bottom: 3px; filter: grayscale(100%) opacity(0.5); transition: all 0.3s; }
+        .nav-item.active { color: var(--primary); font-weight: 600; }
+        .nav-item.active .nav-icon { filter: grayscale(0%) opacity(1); animation: pulse 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+
+        .fab { position: fixed; right: 20px; bottom: calc(80px + var(--safe-bottom)); width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, var(--primary-light), var(--primary)); box-shadow: 0 4px 12px rgba(125, 165, 232, 0.4); color: white; font-size: 28px; border: none; display: flex; justify-content: center; align-items: center; z-index: 85; transition: transform 0.3s, opacity 0.3s; }
+        .fab.hidden { transform: translateY(100px) scale(0.5); opacity: 0; }
+        .fab:active { transform: scale(0.9); }
+
+        .sheet-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+        .sheet-overlay.show { opacity: 1; pointer-events: auto; }
+        .bottom-sheet { position: absolute; bottom: 0; left: 0; right: 0; background: #fff; border-radius: 24px 24px 0 0; padding: 20px 20px calc(20px + var(--safe-bottom)); transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.1, 0.8, 0.2, 1); }
+        .sheet-overlay.show .bottom-sheet { transform: translateY(0); }
+        .sheet-title { text-align: center; font-size: 1.1rem; font-weight: 600; margin-bottom: 20px; color: var(--text-main); }
+        
+        .upload-area { display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; }
+        .upload-btn { width: 100%; border: 2px dashed var(--primary-light); background: #f7faff; color: var(--primary); border-radius: 16px; padding: 15px; text-align: center; cursor: pointer; font-size: 0.95rem; font-weight: 600; transition: all 0.3s; }
+        .upload-btn:active { transform: scale(0.98); background: #eef4ff; }
+        
+        .multi-preview-container { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px; scroll-behavior: smooth; }
+        .multi-preview-container::-webkit-scrollbar { display: none; }
+        .preview-img-item { width: 80px; height: 80px; object-fit: cover; border-radius: 12px; box-shadow: var(--shadow-color); flex-shrink: 0; border: 1px solid #e1effe; }
+        .btn-clear-images { align-self: flex-end; font-size: 0.8rem; color: var(--primary); background: none; border: none; padding: 5px 10px; font-weight: 600; cursor: pointer; }
+
+        .upload-mode-selector { display: none; flex-direction: column; gap: 10px; margin-bottom: 15px; background: #f7faff; padding: 12px 15px; border-radius: 16px; border: 1px solid #e1effe; }
+        .upload-mode-selector.show { display: flex; }
+        .mode-label { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--text-main); cursor: pointer; }
+        .mode-label input[type="radio"] { accent-color: var(--primary); width: 16px; height: 16px; }
+
+        .input-box { width: 100%; border: 2px solid #e1effe; border-radius: 16px; padding: 12px 15px; font-size: 1rem; margin-bottom: 15px; outline: none; background: #ffffff; transition: all 0.3s; color: var(--text-main); }
+        .input-box:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(125, 165, 232, 0.2); }
+        .double-select-row { display: flex; gap: 10px; margin-bottom: 15px; }
+        .double-select-row .input-box { margin-bottom: 0; }
+        
+        .btn-primary { width: 100%; padding: 14px; border-radius: 24px; border: none; background: linear-gradient(to right, #8eb4f2, var(--primary)); color: white; font-size: 1rem; font-weight: 600; margin-bottom: 10px; box-shadow: 0 4px 10px rgba(125, 165, 232, 0.3); }
+        .btn-cancel { width: 100%; padding: 14px; border-radius: 24px; border: none; background: #f0f2f5; color: var(--text-main); font-size: 1rem; font-weight: 600; }
+        .btn-primary:active, .btn-cancel:active { transform: scale(0.96); }
+
+        .setting-btn-row { display: flex; gap: 10px; margin-bottom: 15px; }
+        .btn-outline { flex: 1; padding: 14px; border: 2px solid var(--primary-light); border-radius: 16px; background: #ffffff; color: var(--primary); font-weight: 600; font-size: 0.95rem; text-align: center; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 5px;}
+        .btn-outline:active { background: #f7faff; transform: scale(0.96); }
+
+        .image-viewer-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.9); backdrop-filter: blur(8px); z-index: 1000; display: flex; flex-direction: column; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+        .image-viewer-overlay.show { opacity: 1; pointer-events: auto; }
+        
+        .btn-close-viewer { position: absolute; top: calc(20px + env(safe-area-inset-top)); right: 20px; background: rgba(255, 255, 255, 0.2); border: none; color: white; width: 40px; height: 40px; border-radius: 50%; font-size: 24px; display: flex; justify-content: center; align-items: center; cursor: pointer; z-index: 1010; backdrop-filter: blur(4px); }
+        
+        .image-viewer-slider { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; align-items: center; scroll-behavior: smooth; }
+        .image-viewer-slider::-webkit-scrollbar { display: none; }
+        
+        .viewer-slide { width: 100vw; height: 100%; flex-shrink: 0; scroll-snap-align: center; display: flex; justify-content: center; align-items: center; padding: 20px; transition: transform 0.3s cubic-bezier(0.1, 0.8, 0.2, 1); transform: scale(0.9); }
+        .image-viewer-overlay.show .viewer-slide { transform: scale(1); }
+        
+        .viewer-slide img { max-width: 100%; max-height: 85vh; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); object-fit: contain; }
+        
+        .viewer-dots { position: absolute; bottom: calc(40px + env(safe-area-inset-bottom)); left: 0; right: 0; display: flex; justify-content: center; gap: 8px; z-index: 1010; }
+        .viewer-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.3); transition: all 0.3s; }
+        .viewer-dot.active { background: #fff; transform: scale(1.2); }
+
+        .toast { position: fixed; top: 20%; left: 50%; transform: translate(-50%, -20px); background: rgba(100, 140, 210, 0.95); color: white; padding: 10px 20px; border-radius: 24px; font-size: 0.9rem; z-index: 1000; opacity: 0; pointer-events: none; transition: all 0.3s; font-weight: bold; }
+        .toast.show { opacity: 1; transform: translate(-50%, 0); }
+        .install-banner { position: fixed; top: 0; width: 100%; background: var(--primary); color: white; padding: calc(10px + env(safe-area-inset-top)) 15px 10px; text-align: center; font-size: 0.85rem; transform: translateY(-100%); transition: transform 0.4s; z-index: 200; }
+        .install-banner.show { transform: translateY(0); }
+    </style>
+</head>
+<body>
+
+    <div class="install-banner" id="installBanner" onclick="hideInstallBanner()">
+        ✨ 添加到主屏幕，像App一样使用 (点击关闭)
+    </div>
+
+    <header>
+        ctml的衣橱
+        <button class="btn-settings" onclick="openSheet('settingSheet')">⚙️</button>
+    </header>
+
+    <div class="search-container">
+        <input type="text" id="searchInput" class="search-input" placeholder="🔍 搜索衣服名字..." oninput="handleSearch(event)">
+    </div>
+    
+    <div class="season-tabs" id="seasonTabs">
+        <div class="season-tab active" data-season="全部" onclick="switchSeason('全部')">全部</div>
+        <div class="season-tab" data-season="春季" onclick="switchSeason('春季')">春季</div>
+        <div class="season-tab" data-season="夏季" onclick="switchSeason('夏季')">夏季</div>
+        <div class="season-tab" data-season="秋季" onclick="switchSeason('秋季')">秋季</div>
+        <div class="season-tab" data-season="冬季" onclick="switchSeason('冬季')">冬季</div>
+        <div class="season-tab" data-season="通用" onclick="switchSeason('通用')">四季通用</div>
+    </div>
+
+    <div class="pull-refresh-indicator" id="pullRefresh">💧 释放刷新</div>
+
+    <main id="mainScroll">
+        <div class="tab-content" id="tabContent">
+            <div class="grid-container" id="gridContainer">
+                <div class="empty-state"><p>加载衣橱中... ⏳</p></div>
+            </div>
+        </div>
+    </main>
+
+    <button class="fab" id="fabAdd" onclick="openAddSheet()">+</button>
+
+    <nav class="bottom-nav" id="bottomNav">
+        <div class="nav-item active" data-cat="全部" onclick="switchCategory('全部')"><div class="nav-icon">☁️</div><div>全部</div></div>
+        <div class="nav-item" data-cat="上装" onclick="switchCategory('上装')"><div class="nav-icon">👚</div><div>上装</div></div>
+        <div class="nav-item" data-cat="下装" onclick="switchCategory('下装')"><div class="nav-icon">👖</div><div>下装</div></div>
+        <div class="nav-item" data-cat="内搭" onclick="switchCategory('内搭')"><div class="nav-icon">🎽</div><div>内搭</div></div>
+        <div class="nav-item" data-cat="配饰" onclick="switchCategory('配饰')"><div class="nav-icon">💍</div><div>配饰</div></div>
+        <div class="nav-item" data-cat="包包" onclick="switchCategory('包包')"><div class="nav-icon">👜</div><div>包包</div></div>
+        <div class="nav-item" data-cat="鞋子" onclick="switchCategory('鞋子')"><div class="nav-icon">👟</div><div>鞋子</div></div>
+    </nav>
+
+    <div class="sheet-overlay" id="addSheet" onclick="closeSheet('addSheet')">
+        <div class="bottom-sheet" onclick="event.stopPropagation()">
+            <div class="sheet-title">录入新衣物 💙</div>
+            
+            <div class="upload-area">
+                <label class="upload-btn" id="uploadLabel">
+                    📷 上传衣服美照 (可一次选多张图 ✨)
+                    <input type="file" id="imageInput" accept="image/*" multiple onchange="handleImagesSelect(event)" style="display:none;">
+                </label>
+                
+                <div id="multiPreviewArea" style="display:none; flex-direction: column;">
+                    <div class="multi-preview-container" id="previewContainer"></div>
+                    <button class="btn-clear-images" onclick="clearImages()">↻ 重新选择照片</button>
+                </div>
+            </div>
+
+            <div class="upload-mode-selector" id="uploadModeSelector">
+                <label class="mode-label">
+                    <input type="radio" name="uploadMode" value="merge" checked>
+                    <span>🖼️ 放在同一件衣服里 (多角度细节图)</span>
+                </label>
+                <label class="mode-label">
+                    <input type="radio" name="uploadMode" value="split">
+                    <span>👗 分别作为多件独立的衣服 (批量添加)</span>
+                </label>
+            </div>
+
+            <input type="text" class="input-box" id="clothesName" placeholder="给衣服起个名字吧~" autocomplete="off">
+            <div class="double-select-row">
+                <select class="input-box" id="clothesSeason">
+                    <option value="春季">春季</option>
+                    <option value="夏季">夏季</option>
+                    <option value="秋季">秋季</option>
+                    <option value="冬季">冬季</option>
+                    <option value="通用">四季通用</option>
+                </select>
+                <select class="input-box" id="clothesCategory">
+                    <option value="上装">上装 👚</option>
+                    <option value="下装">下装 👖</option>
+                    <option value="内搭">内搭 🎽</option>
+                    <option value="配饰">配饰 💍</option>
+                    <option value="包包">包包 👜</option>
+                    <option value="鞋子">鞋子 👟</option>
+                </select>
+            </div>
+            <button class="btn-primary" onclick="addItems()">保存至衣橱 💙</button>
+        </div>
+    </div>
+
+    <div class="sheet-overlay" id="renameSheet" onclick="closeSheet('renameSheet')">
+        <div class="bottom-sheet" onclick="event.stopPropagation()">
+            <div class="sheet-title">修改衣服名字 ✏️</div>
+            <input type="text" class="input-box" id="newClothesName" placeholder="输入新的名字~" autocomplete="off">
+            <button class="btn-primary" id="confirmRenameBtn">保存修改 ✨</button>
+            <button class="btn-cancel" onclick="closeSheet('renameSheet')">取消</button>
+        </div>
+    </div>
+
+    <div class="sheet-overlay" id="settingSheet" onclick="closeSheet('settingSheet')">
+        <div class="bottom-sheet" onclick="event.stopPropagation()">
+            <div class="sheet-title">设置与备份 ⚙️</div>
+            <div class="setting-btn-row">
+                <button class="btn-outline" onclick="exportData()">📥 备份数据</button>
+                <label class="btn-outline">
+                    📤 恢复数据
+                    <input type="file" id="importInput" accept=".json" style="display:none;" onchange="importData(event)">
+                </label>
+            </div>
+            <button class="btn-cancel" onclick="closeSheet('settingSheet')">关闭</button>
+        </div>
+    </div>
+
+    <div class="sheet-overlay" id="deleteSheet" onclick="closeSheet('deleteSheet')">
+        <div class="bottom-sheet" onclick="event.stopPropagation()">
+            <div class="sheet-title">要丢弃这件衣服吗？ 🥺</div>
+            <button class="btn-primary" style="background: linear-gradient(to right, #ff7b7b, #ff5252);" id="confirmDeleteBtn">狠心移除</button>
+            <button class="btn-cancel" onclick="closeSheet('deleteSheet')">我再想想</button>
+        </div>
+    </div>
+
+    <div class="image-viewer-overlay" id="imageViewer" onclick="closeImageViewer()">
+        <button class="btn-close-viewer" onclick="closeImageViewer()">×</button>
+        <div class="image-viewer-slider" id="viewerSlider" onscroll="updateViewerDots()" onclick="event.stopPropagation()">
+        </div>
+        <div class="viewer-dots" id="viewerDots">
+        </div>
+    </div>
+
+    <div class="toast" id="toast">提示信息</div>
+
+    <script>
+        const CATEGORIES = ['全部', '上装', '下装', '内搭', '配饰', '包包', '鞋子'];
+        let wardrobeItems = []; // 改为空数组，数据将从 IndexedDB 加载
+        let currentSeason = '全部'; 
+        let currentCategory = '全部'; 
+        let searchQuery = ''; 
+        let deleteTargetId = null;
+        let renameTargetId = null; 
+        
+        let currentBase64Images = [];
+
+        // --- IndexedDB 核心数据库逻辑 (引擎升级) ---
+        let db;
+        const request = indexedDB.open("WardrobeDB", 1);
+        
+        request.onupgradeneeded = function(e) {
+            db = e.target.result;
+            if (!db.objectStoreNames.contains('clothes')) {
+                db.createObjectStore('clothes', { keyPath: 'id' });
+            }
+        };
+        
+        request.onsuccess = function(e) {
+            db = e.target.result;
+            // 检查是否有旧的 localStorage 数据需要迁移
+            const oldData = localStorage.getItem('wardrobe_items');
+            if (oldData) {
+                try {
+                    const parsed = JSON.parse(oldData);
+                    if (parsed && parsed.length > 0) {
+                        showToast("正在将旧衣物搬入新衣橱... 📦");
+                        const transaction = db.transaction(['clothes'], 'readwrite');
+                        const store = transaction.objectStore('clothes');
+                        parsed.forEach(item => store.put(item));
+                        transaction.oncomplete = function() {
+                            localStorage.removeItem('wardrobe_items'); // 搬家完成，清理旧房子
+                            loadDataFromDB();
+                        };
+                        return; // 迁移在后台跑，直接 return 避免重复加载
+                    }
+                } catch(err) { console.error("旧数据迁移失败", err); }
+            }
+            // 如果没有需要迁移的旧数据，直接加载
+            loadDataFromDB();
+        };
+        
+        request.onerror = function(e) {
+            console.error("数据库打不开 🥺", e);
+            showToast("数据库初始化失败，请检查浏览器权限 🥺");
+        };
+
+        function loadDataFromDB() {
+            const transaction = db.transaction(['clothes'], 'readonly');
+            const store = transaction.objectStore('clothes');
+            const getAllRequest = store.getAll();
+            
+            getAllRequest.onsuccess = function(e) {
+                // 按照 ID 从大到小排序（最新的在最前）
+                wardrobeItems = e.target.result.sort((a, b) => b.id - a.id);
+                renderGrid();
+            };
+        }
+        // ------------------------------------------
+
+        const swBlob = new Blob(["self.addEventListener('fetch', function(e) {});"], {type: 'application/javascript'});
+        const swUrl = URL.createObjectURL(swBlob);
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register(swUrl);
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault(); document.getElementById('installBanner').classList.add('show');
+        });
+        const isIos = () => /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase());
+        const isInStandaloneMode = () => ('standalone' in window.navigator) && (window.navigator.standalone);
+        if (isIos() && !isInStandaloneMode()) setTimeout(() => document.getElementById('installBanner').classList.add('show'), 2000);
+        function hideInstallBanner() { document.getElementById('installBanner').classList.remove('show'); }
+
+        const gridContainer = document.getElementById('gridContainer');
+        const tabContent = document.getElementById('tabContent');
+        const mainScroll = document.getElementById('mainScroll');
+        const fabAdd = document.getElementById('fabAdd');
+        const bottomNav = document.getElementById('bottomNav');
+        const uploadModeSelector = document.getElementById('uploadModeSelector');
+
+        function handleSearch(event) {
+            searchQuery = event.target.value.trim().toLowerCase();
+            renderGrid();
+        }
+
+        function switchSeason(season) {
+            if (currentSeason === season) return;
+            currentSeason = season;
+            document.querySelectorAll('.season-tab').forEach(tab => tab.classList.toggle('active', tab.dataset.season === season));
+            animateRender(0);
+        }
+
+        function switchCategory(catName) {
+            if (currentCategory === catName) return;
+            const oldIdx = CATEGORIES.indexOf(currentCategory);
+            const newIdx = CATEGORIES.indexOf(catName);
+            currentCategory = catName;
+
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.toggle('active', nav.dataset.cat === catName));
+            animateRender(newIdx > oldIdx ? -20 : 20);
+        }
+
+        function animateRender(dirX = 0) {
+            tabContent.style.transform = `translateX(${dirX}%)`;
+            tabContent.style.opacity = '0';
+            setTimeout(() => { renderGrid(); tabContent.style.transform = `translateX(0)`; tabContent.style.opacity = '1'; }, 150);
+        }
+
+        let startX = 0, startY = 0;
+        mainScroll.addEventListener('touchstart', e => { startX = e.touches[0].clientX; startY = e.touches[0].clientY; }, {passive: true});
+        mainScroll.addEventListener('touchend', e => {
+            const endX = e.changedTouches[0].clientX, endY = e.changedTouches[0].clientY;
+            const diffX = startX - endX, diffY = Math.abs(startY - endY);
+            if (diffY < 50 && Math.abs(diffX) > 60) {
+                const curIdx = CATEGORIES.indexOf(currentCategory);
+                if (diffX > 0 && curIdx < CATEGORIES.length - 1) switchCategory(CATEGORIES[curIdx + 1]);
+                else if (diffX < 0 && curIdx > 0) switchCategory(CATEGORIES[curIdx - 1]);
+            }
+        });
+
+        let isPulling = false; const pullRefresh = document.getElementById('pullRefresh');
+        mainScroll.addEventListener('touchmove', e => {
+            if (mainScroll.scrollTop <= 0) {
+                const diffY = e.touches[0].clientY - startY;
+                if (diffY > 40 && diffY < 150) { pullRefresh.style.height = `${diffY/2}px`; isPulling = true; }
+            }
+        }, {passive: true});
+        mainScroll.addEventListener('touchend', () => {
+            if (isPulling) {
+                pullRefresh.innerHTML = "💧 刷新中...";
+                setTimeout(() => { renderGrid(); pullRefresh.style.height = '0'; setTimeout(() => pullRefresh.innerHTML = "💧 释放刷新", 300); }, 600);
+                isPulling = false;
+            }
+        });
+
+        let lastScrollY = 0;
+        mainScroll.addEventListener('scroll', () => {
+            const currentY = mainScroll.scrollTop;
+            if (currentY > lastScrollY && currentY > 50) fabAdd.classList.add('hidden'); else fabAdd.classList.remove('hidden');
+            lastScrollY = currentY;
+        }, {passive: true});
+
+        document.querySelectorAll('input:not([type="radio"]), select').forEach(el => {
+            el.addEventListener('focus', () => bottomNav.classList.add('hidden'));
+            el.addEventListener('blur', () => setTimeout(() => bottomNav.classList.remove('hidden'), 100));
+        });
+
+        function processImage(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        let width = img.width, height = img.height;
+                        if (width > 800 || height > 800) {
+                            if (width > height) { height = Math.round(height * 800 / width); width = 800; } 
+                            else { width = Math.round(width * 800 / height); height = 800; }
+                        }
+                        canvas.width = width; canvas.height = height;
+                        const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/jpeg', 0.6));
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleImagesSelect(event) {
+            const files = event.target.files; 
+            if (!files || files.length === 0) return;
+            
+            showToast("正在处理照片，请稍候... ⏳");
+            document.getElementById('uploadLabel').style.display = 'none';
+            document.getElementById('multiPreviewArea').style.display = 'flex';
+            
+            const previewContainer = document.getElementById('previewContainer');
+            
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const base64 = await processImage(file);
+                currentBase64Images.push(base64);
+                
+                const imgObj = document.createElement('img');
+                imgObj.src = base64;
+                imgObj.className = 'preview-img-item';
+                previewContainer.appendChild(imgObj);
+            }
+
+            if (currentBase64Images.length > 1) {
+                uploadModeSelector.classList.add('show');
+            }
+        }
+
+        function clearImages() {
+            currentBase64Images = [];
+            document.getElementById('previewContainer').innerHTML = '';
+            document.getElementById('imageInput').value = '';
+            document.getElementById('uploadLabel').style.display = 'block';
+            document.getElementById('multiPreviewArea').style.display = 'none';
+            uploadModeSelector.classList.remove('show');
+        }
+
+        function renderGrid() {
+            gridContainer.innerHTML = '';
+            const filteredItems = wardrobeItems.filter(i => {
+                const matchSeason = currentSeason === '全部' || i.season === currentSeason || i.season === '通用' || !i.season;
+                const matchCat = currentCategory === '全部' || i.category === currentCategory;
+                const matchSearch = !searchQuery || i.name.toLowerCase().includes(searchQuery);
+                return matchSeason && matchCat && matchSearch;
+            });
+
+            if (filteredItems.length === 0) {
+                const icons = {'全部': '☁️', '上装': '👚', '下装': '👖', '内搭': '🎽', '配饰': '💍', '包包': '👜', '鞋子': '👟'};
+                let emptyMsg = searchQuery ? '没有搜到对应的衣服哦 🥺' : '这里还没有宝贝哦，快去添加吧~ 💙';
+                gridContainer.innerHTML = `<div class="empty-state"><div class="empty-circle">${icons[currentCategory] || '👗'}</div><p>${emptyMsg}</p></div>`;
+                return;
+            }
+            
+            filteredItems.forEach((item, index) => {
+                const card = document.createElement('div'); card.className = 'card';
+                const bgH = [210, 215, 220][index % 3];
+                
+                const displayImages = item.images && item.images.length > 0 ? item.images : (item.image ? [item.image] : []);
+                const firstImg = displayImages.length > 0 ? displayImages[0] : null;
+
+                const imageHtml = firstImg 
+                    ? `<img src="${firstImg}" class="card-img" alt="${item.name}" onclick="openImageViewerById(${item.id})">` 
+                    : `<div class="card-img" style="background: linear-gradient(135deg, hsl(${bgH}, 60%, 94%), hsl(${bgH}, 60%, 90%)); display:flex; justify-content:center; align-items:center; font-size:3rem; color: #7da5e8;">👗</div>`;
+                
+                const indicatorHtml = displayImages.length > 1 ? `<div class="multi-img-indicator">1/${displayImages.length} 📷</div>` : '';
+                const seasonText = item.season && item.season !== '通用' ? `${item.season} · ` : '';
+                const safeName = item.name.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                
+                card.innerHTML = `
+                    ${indicatorHtml}
+                    <button class="btn-delete-dot" onclick="openDeleteSheet(${item.id})">×</button>
+                    ${imageHtml}
+                    <div class="card-info">
+                        <div class="card-title" onclick="openRenameSheet(${item.id}, '${safeName}')" title="点击修改名字">
+                            ${item.name} <span class="card-title-icon">✏️</span>
+                        </div>
+                        <span class="card-tag">${seasonText}${item.category}</span>
+                    </div>
+                `;
+                gridContainer.appendChild(card); setTimeout(() => card.classList.add('show'), index * 50);
+            });
+        }
+
+        function openSheet(id) { document.getElementById(id).classList.add('show'); }
+        function closeSheet(id) { document.getElementById(id).classList.remove('show'); }
+        function showToast(msg) {
+            const toast = document.getElementById('toast'); toast.innerText = msg;
+            toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        function openAddSheet() {
+            document.getElementById('clothesName').value = '';
+            document.querySelector('input[name="uploadMode"][value="merge"]').checked = true;
+            clearImages();
+            
+            if(currentCategory !== '全部') document.getElementById('clothesCategory').value = currentCategory;
+            if(currentSeason !== '全部' && currentSeason !== '通用') document.getElementById('clothesSeason').value = currentSeason;
+            
+            openSheet('addSheet'); 
+        }
+
+        function addItems() {
+            const nameInput = document.getElementById('clothesName'); 
+            const name = nameInput.value.trim();
+            if (!name) return showToast("衣服名字不能为空哦 🥺");
+            if (!db) return showToast("数据库还在准备中，请稍等一秒钟...");
+            
+            const season = document.getElementById('clothesSeason').value;
+            const category = document.getElementById('clothesCategory').value;
+            const uploadMode = document.querySelector('input[name="uploadMode"]:checked').value;
+            
+            const newItemsToInsert = [];
+
+            if (currentBase64Images.length > 0) {
+                if (uploadMode === 'split' && currentBase64Images.length > 1) {
+                    currentBase64Images.forEach((imgBase64, idx) => {
+                        const itemName = `${name} - ${idx + 1}`;
+                        newItemsToInsert.push({ 
+                            id: Date.now() + idx, 
+                            name: itemName, 
+                            season, 
+                            category, 
+                            images: [imgBase64],
+                            image: null 
+                        });
+                    });
+                } else {
+                    newItemsToInsert.push({ 
+                        id: Date.now(), 
+                        name, 
+                        season, 
+                        category, 
+                        images: [...currentBase64Images],
+                        image: null 
+                    });
+                }
+            } else {
+                newItemsToInsert.push({ id: Date.now(), name, season, category, images: [], image: null });
+            }
+            
+            // 写入 IndexedDB
+            const transaction = db.transaction(['clothes'], 'readwrite');
+            const store = transaction.objectStore('clothes');
+            
+            newItemsToInsert.forEach(item => {
+                store.add(item);
+            });
+
+            transaction.oncomplete = function() {
+                // 数据库保存成功后，再更新界面的数组
+                wardrobeItems = [...newItemsToInsert, ...wardrobeItems].sort((a, b) => b.id - a.id);
+                
+                clearImages();
+                closeSheet('addSheet'); 
+                showToast(newItemsToInsert.length > 1 ? `批量添加了 ${newItemsToInsert.length} 件衣物~ 💙` : "添加成功~ 💙");
+                
+                if (currentCategory !== '全部' && currentCategory !== category) {
+                    switchCategory(category);
+                } else if (currentSeason !== '全部' && currentSeason !== season && season !== '通用') {
+                    switchSeason(season);
+                } else {
+                    renderGrid();
+                }
+            };
+            
+            transaction.onerror = function(e) {
+                console.error("保存失败", e);
+                showToast("⚠️ 保存失败啦，可能是图片太大？");
+            };
+        }
+
+        function openRenameSheet(id, currentName) {
+            renameTargetId = id;
+            document.getElementById('newClothesName').value = currentName;
+            openSheet('renameSheet');
+            setTimeout(() => document.getElementById('newClothesName').focus(), 300);
+        }
+
+        document.getElementById('confirmRenameBtn').addEventListener('click', () => {
+            const newNameInput = document.getElementById('newClothesName');
+            const newName = newNameInput.value.trim();
+            if (!newName) return showToast("衣服名字不能为空哦 🥺");
+            if (!db) return;
+            
+            if (renameTargetId) {
+                const itemIndex = wardrobeItems.findIndex(i => i.id === renameTargetId);
+                if (itemIndex > -1) {
+                    const item = wardrobeItems[itemIndex];
+                    item.name = newName;
+                    
+                    // 数据库更新
+                    const transaction = db.transaction(['clothes'], 'readwrite');
+                    const store = transaction.objectStore('clothes');
+                    store.put(item); // put 用于更新或添加
+                    
+                    transaction.oncomplete = function() {
+                        closeSheet('renameSheet');
+                        showToast("名字修改成功~ ✨");
+                        renderGrid();
+                    };
+                }
+                renameTargetId = null;
+            }
+        });
+
+        function openDeleteSheet(id) { deleteTargetId = id; openSheet('deleteSheet'); }
+        document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+            if(deleteTargetId && db) {
+                const transaction = db.transaction(['clothes'], 'readwrite');
+                const store = transaction.objectStore('clothes');
+                store.delete(deleteTargetId);
+                
+                transaction.oncomplete = function() {
+                    wardrobeItems = wardrobeItems.filter(i => i.id !== deleteTargetId);
+                    closeSheet('deleteSheet'); 
+                    showToast("衣服已移出衣橱 💨"); 
+                    renderGrid(); 
+                    deleteTargetId = null;
+                };
+            }
+        });
+
+        function openImageViewerById(id) {
+            const item = wardrobeItems.find(i => i.id === id);
+            if (!item) return;
+
+            const displayImages = item.images && item.images.length > 0 ? item.images : (item.image ? [item.image] : []);
+            if (displayImages.length === 0) return;
+
+            const slider = document.getElementById('viewerSlider');
+            const dotsContainer = document.getElementById('viewerDots');
+            
+            slider.innerHTML = '';
+            dotsContainer.innerHTML = '';
+
+            displayImages.forEach((imgSrc, idx) => {
+                const slide = document.createElement('div');
+                slide.className = 'viewer-slide';
+                slide.innerHTML = `<img src="${imgSrc}">`;
+                slider.appendChild(slide);
+
+                if (displayImages.length > 1) {
+                    const dot = document.createElement('div');
+                    dot.className = `viewer-dot ${idx === 0 ? 'active' : ''}`;
+                    dotsContainer.appendChild(dot);
+                }
+            });
+
+            document.getElementById('imageViewer').classList.add('show');
+            slider.scrollLeft = 0; 
+        }
+
+        function closeImageViewer() {
+            document.getElementById('imageViewer').classList.remove('show');
+        }
+
+        function updateViewerDots() {
+            const slider = document.getElementById('viewerSlider');
+            const dots = document.getElementById('viewerDots').children;
+            if (dots.length <= 1) return;
+
+            const index = Math.round(slider.scrollLeft / slider.clientWidth);
+            Array.from(dots).forEach((dot, i) => {
+                dot.classList.toggle('active', i === index);
+            });
+        }
+
+        function exportData() {
+            if (wardrobeItems.length === 0) return showToast("当前没有数据可以备份哦~");
+            const blob = new Blob([JSON.stringify(wardrobeItems)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = `衣橱备份_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+            closeSheet('settingSheet'); showToast("备份文件已下载 📥");
+        }
+
+        function importData(event) {
+            const file = event.target.files[0]; if (!file || !db) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    if (!Array.isArray(importedData)) throw new Error("非数组");
+                    
+                    const replaceMode = !confirm("✅ 读取成功！\n\n[确定] 合并新数据 (推荐)\n[取消] 清空当前衣橱，完全替换为备份");
+                    
+                    const transaction = db.transaction(['clothes'], 'readwrite');
+                    const store = transaction.objectStore('clothes');
+                    
+                    if (replaceMode) {
+                        store.clear(); // 如果选择替换，先清空数据库
+                    }
+                    
+                    importedData.forEach(item => {
+                        store.put(item); // put 会自动覆盖 ID 相同的旧数据，添加新数据
+                    });
+                    
+                    transaction.oncomplete = function() {
+                        loadDataFromDB(); // 重新从数据库拉取最新数据并渲染
+                        closeSheet('settingSheet'); 
+                        showToast("🎉 数据恢复完成！");
+                    };
+                    
+                } catch (err) { alert("❌ 导入失败：文件格式不正确！"); }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+    </script>
+</body>
+</html>
